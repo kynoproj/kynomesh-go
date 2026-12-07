@@ -57,12 +57,36 @@ func (*Executor) Execute(_ context.Context, ec *a2asrv.ExecutorContext) iter.Seq
 	return func(yield func(a2a.Event, error) bool) {
 		query := strings.ToLower(strings.TrimSpace(messageText(ec.Message)))
 		hits := lookup(query)
-		yield(a2a.NewMessage(a2a.MessageRoleAgent, a2a.NewTextPart(formatHits(query, hits))), nil)
+		yield(a2a.NewMessage(a2a.MessageRoleAgent, reply(ec.AcceptedOutputModes, query, hits)), nil)
 	}
 }
 
 func (*Executor) Cancel(_ context.Context, _ *a2asrv.ExecutorContext) iter.Seq2[a2a.Event, error] {
 	return func(yield func(a2a.Event, error) bool) {}
+}
+
+// reply sends JSON if the client accepts application/json but not text/plain,
+// and text otherwise.
+func reply(modes []string, query string, hits []string) *a2a.Part {
+	if acceptsOnly(modes, "application/json") {
+		return a2a.NewDataPart(map[string]any{"query": query, "hits": hits})
+	}
+	return a2a.NewTextPart(formatHits(query, hits))
+}
+
+// acceptsOnly reports whether modes has mime and no text/plain.
+func acceptsOnly(modes []string, mime string) bool {
+	var found bool
+	for _, m := range modes {
+		base, _, _ := strings.Cut(m, ";")
+		switch strings.ToLower(strings.TrimSpace(base)) {
+		case mime:
+			found = true
+		case "text/plain":
+			return false
+		}
+	}
+	return found
 }
 
 func messageText(m *a2a.Message) string {
