@@ -27,10 +27,9 @@ import (
 	"github.com/a2aproject/a2a-go/v2/a2a"
 )
 
-// ResponseParams returns the metadata of the response that carried err: HTTP
-// headers, or gRPC header and trailer metadata, with lowercase keys. It returns
-// nil when err does not wrap an *a2a.Error received from a peer. The result is
-// a copy.
+// ResponseParams returns a copy of the HTTP headers or gRPC metadata of the
+// response that carried err, with lowercase keys. It returns nil if err wraps
+// no *a2a.Error received from a peer.
 func ResponseParams(err error) map[string][]string {
 	var a2aErr *a2a.Error
 	if !errors.As(err, &a2aErr) || len(a2aErr.ServiceParams) == 0 {
@@ -43,9 +42,9 @@ func ResponseParams(err error) map[string][]string {
 	return out
 }
 
-// RetryAfter returns how long the peer asked the caller to wait before retrying,
-// read from the Retry-After header of the response that carried err. It reports
-// false when err carries no usable Retry-After. A date in the past yields zero.
+// RetryAfter returns the delay in the Retry-After header of the response that
+// carried err. It reports false if the header is missing or invalid. A date in
+// the past gives zero.
 func RetryAfter(err error) (time.Duration, bool) {
 	return retryAfterAt(err, time.Now())
 }

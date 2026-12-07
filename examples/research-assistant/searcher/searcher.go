@@ -65,8 +65,8 @@ func (*Executor) Cancel(_ context.Context, _ *a2asrv.ExecutorContext) iter.Seq2[
 	return func(yield func(a2a.Event, error) bool) {}
 }
 
-// reply answers in JSON only when the client accepts application/json and not
-// text/plain; with no stated preference it answers in text.
+// reply sends JSON if the client accepts application/json but not text/plain,
+// and text otherwise.
 func reply(modes []string, query string, hits []string) *a2a.Part {
 	if acceptsOnly(modes, "application/json") {
 		return a2a.NewDataPart(map[string]any{"query": query, "hits": hits})
@@ -74,7 +74,7 @@ func reply(modes []string, query string, hits []string) *a2a.Part {
 	return a2a.NewTextPart(formatHits(query, hits))
 }
 
-// acceptsOnly reports whether modes lists mime but not text/plain.
+// acceptsOnly reports whether modes has mime and no text/plain.
 func acceptsOnly(modes []string, mime string) bool {
 	var found bool
 	for _, m := range modes {
